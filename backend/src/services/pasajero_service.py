@@ -1,44 +1,34 @@
 from sqlalchemy.orm import Session
 
-from src.dtos.pasajero_dto import CreatePasajeroDTO, PasajeroResponseDTO
-from src.mappers.pasajero_mapper import to_pasajero_response
+from src.dtos.pasajero_dto import CreatePasajeroDTO, MetodoPagoResponseDTO, PasajeroResponseDTO
+from src.mappers.pasajero_mapper import to_metodo_pago_response, to_pasajero_response
 from src.repositories.pasajero_repository import PasajeroRepository
+from src.utils.errors import ConflictError, NotFoundError
 
 
 class PasajeroService:
     def __init__(self, db: Session):
         self.repo = PasajeroRepository(db)
 
-    def create(self, dto: CreatePasajeroDTO) -> PasajeroResponseDTO:
-        pasajero = self.repo.create(
-            nombre=dto.nombre,
-            email=dto.email,
-            telefono=dto.telefono
-        )
-        return to_pasajero_response(pasajero)
-    
-    def get_by_id(self, pasajero_id: int) -> PasajeroResponseDTO | None:
-        pasajero = self.repo.get_by_id(pasajero_id)
-        if pasajero is None:
-            return None
-        return to_pasajero_response(pasajero)
-    
-    def update(self, pasajero_id: int, dto: CreatePasajeroDTO) -> PasajeroResponseDTO | None:
-        pasajero = self.repo.get_by_id(pasajero_id)
-        if pasajero is None:
-            return None
-        
-        pasajero.nombre = dto.nombre or pasajero.nombre
-        pasajero.email = dto.email or pasajero.email
-        pasajero.telefono = dto.telefono or pasajero.telefono
+    def list_all(self) -> list[PasajeroResponseDTO]:
+        return [to_pasajero_response(p) for p in self.repo.list_all()]
 
-        updated = self.repo.update(pasajero)
-        return to_pasajero_response(updated)
-    
-    def delete(self, pasajero_id: int) -> bool:
+    def get_by_id(self, pasajero_id: int) -> PasajeroResponseDTO:
         pasajero = self.repo.get_by_id(pasajero_id)
         if pasajero is None:
-            return False
-        
-        self.repo.delete(pasajero)
-        return True
+            raise NotFoundError(f"No existe el pasajero {pasajero_id}")
+        return to_pasajero_response(pasajero)
+
+    def create(self, dto: CreatePasajeroDTO) -> PasajeroResponseDTO:
+        """Ejemplo completo: normaliza el email, valida que no esté repetido y crea el pasajero."""
+        email = dto.email.strip().lower()
+        if self.repo.get_by_email(email) is not None:
+            raise ConflictError(f"Ya existe un pasajero con el email {email}")
+
+        pasajero = self.repo.create(nombre=dto.nombre.strip(), email=email, telefono=dto.telefono.strip())
+        return to_pasajero_response(pasajero)
+
+    def metodos_pago(self, pasajero_id: int) -> list[MetodoPagoResponseDTO]:
+        if self.repo.get_by_id(pasajero_id) is None:
+            raise NotFoundError(f"No existe el pasajero {pasajero_id}")
+        return [to_metodo_pago_response(m) for m in self.repo.list_metodos_pago(pasajero_id)]

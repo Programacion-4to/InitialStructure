@@ -10,4 +10,3 @@ class Pasajero(Base):
     nombre = Column(String, nullable=False)
     email = Column(String, unique=True, nullable=False)
     telefono = Column(String, nullable=False)
-

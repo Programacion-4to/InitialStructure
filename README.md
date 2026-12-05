@@ -1,89 +1,160 @@
-## Como arrancar el proyecto
+# UBER — Práctica para el examen
 
-Lo primero que deben saber es que el proyecto tiene 2 partes. Un fronted y un backend.
+Esta rama es una versión **chica y simplificada del proyecto UBER**, armada igual que el examen:
+backend en FastAPI + SQLAlchemy + PostgreSQL (misma estructura que InitialStructure) y un frontend
+en Next.js **ya conectado** a la API. Todo funciona menos **tres endpoints**, que son los que tienen
+que completar. Cuando estén bien, los van a ver andando en el frontend.
 
-El proyecto debe tener un diferencial/valor agregado DISTINTO a la aplicacion/web elegida.
-Este diferencial debe utilizar el core/nucleo (lo que la hace que tenga sentido que exista) y debe estar validado por el profesor (YO)
-
-## Frontend
-
-Es la parte que interactua el usuario. Aca tenemos el diseño de aplicacion.
-
-### Como arranco con el frontend?
-
-1) Elegir cualquier IA generativa para realizar las pantallas, flujo de la aplicacion y diseño. Opciones recomendadas:
-- Lovable
-- FigmaMake
-- V0
-- Otra IA como Codex (ChatGPT) o Claude
-
-2) Realizar un prompt a esta IA seleccionada para que realice el frontend. Ejemplo de prompt:
 ```
-[Pegan la consigna (TODO el archivo con las HU, tablas, etc.)]
-[Diferencial que tienen]
-Realizame el frontend de esta aplicacion utilizando TypeScript y dejame comentados los endpoints de la app ya que ya tengo mi propio backend.
+pasajeros 1 ── N metodos_pago
+pasajeros 1 ── N viajes N ── 1 conductores 1 ── N vehiculos
+viajes    1 ── N cargos
+tarifas  (una por categoría: economico, confort, premium)
 ```
 
-Aclaracion: El diseño elegido no puede ser una copia exacta de la app
+---
 
-3) Una vez que esta el proyecto hecho por la IA elegida, exportarlo a github, copiar su codigo y pegarlo en la carpeta que dice `/frontend` (Borrar todo lo que tiene antes)
+## 1. Preparar la base de datos (pgAdmin)
 
-4) Levantar el frontend utilizando (lo mas problable) `bun`. Aclaracion: cuando ya tengan el frontend, revisen el archivo `README.md` del proyecto de frontend que les hizo la IA para ver como levantarlo
+1. Abrir **pgAdmin** y conectarse al servidor local.
+2. Clic derecho en **Databases → Create → Database…** y crear una base llamada **`uber_practica`**.
+3. Clic derecho sobre `uber_practica` → **Query Tool**.
+4. Abrir el archivo [`backend/src/db/tables.sql`](backend/src/db/tables.sql), copiar **todo** y pegarlo en el Query Tool.
+5. Ejecutar con **F5** (o el botón ▶). Tiene que terminar sin errores.
+6. Refrescar: en `uber_practica → Schemas → public → Tables` aparecen las 7 tablas con datos de ejemplo.
 
-## Backend
+> Para **volver a empezar de cero**, ejecuten `tables.sql` de nuevo: borra y recrea todo.
 
-## Como arranco con el backend?
+## 2. Levantar el proyecto
 
-### Tablas y Base de Datos (pgAdmin)
+Necesitan **Python 3.10+**, **Node.js 20+** y PostgreSQL.
 
-1) Miro la consigna de mi proyecto y me fijo que entidades tengo, de ahi ya se que tablas voy a tener que crear
+| Sistema | Cómo |
+|---|---|
+| Windows | Clic derecho en **`iniciar.ps1` → Ejecutar con PowerShell**. O en una terminal: `powershell -ExecutionPolicy Bypass -File .\iniciar.ps1` |
+| Mac / Linux | `./iniciar.sh` |
 
-2) Creo las tablas a mano o con alguna IA para apurar (pasarle TODA la consigna)
+El script, la primera vez, crea `backend/.env`, el `venv`, hace `pip install` y `npm install`. Después
+levanta las dos partes y abre el navegador:
 
-3) Abro pgAdmin y creo una base de datos con el nombre del proyecto
+| Qué | Dónde |
+|---|---|
+| Frontend | http://localhost:3000 |
+| Swagger | http://localhost:8000/docs |
 
-4) Abro la terminal del pgAdmin para ejecutar una query. Ahi pego el archivo con todas las tablas y lo ejecuto 1 sola vez (si es que no fallo)
+Si su usuario o contraseña de PostgreSQL no son `postgres` / `postgres`, cambien `DATABASE_URL` en
+`backend/.env`. Si la ventana del backend dice **PROBLEMA CON LA BASE DE DATOS**, revisen el paso 1.
 
-5) Una vez que tenemos la base creada, vamos al VisualStudio, abro `/src/db/tables.sql` y pego el .sql con las tablas que acabo de crear
+El backend se reinicia solo cada vez que guardan un archivo. Los errores aparecen en la ventana
+**Backend - UBER**.
 
-### Codigo (VisualStudio)
+## 3. Qué ya está hecho
 
-Como ya tenemos la base creada, arrancamos con el proyecto (estructura del proyecto: https://github.com/Programacion-4to/2026/blob/main/U3%3A%20Bases%20de%20datos%2C%20SQL%2C%20Model%20y%20Schemas/Estructura%20de%20Proyecto.md)
+| Endpoint | |
+|---|---|
+| `GET /api/pasajeros/`, `GET /api/pasajeros/{id}` | |
+| `GET /api/pasajeros/{id}/metodos-pago` | |
+| `POST /api/pasajeros/` | **Ejemplo completo** en todas las capas (email único, normalizado) |
+| `GET /api/conductores/`, `GET /api/conductores/{id}` | |
+| `GET /api/tarifas/` | |
+| `GET /api/viajes/` (`?estado=`), `GET /api/viajes/{id}` | |
+| `POST /api/viajes/{id}/asignar` | **Ejemplo resuelto** (HU6): busca conductor disponible con vehículo de la categoría |
+| `POST /api/viajes/{id}/iniciar` y `/finalizar` | **Ejemplos resueltos** (HU7): cambios de estado |
 
+Los **models, schemas, DTOs y mappers** de todo están hechos. Los errores se lanzan en el service con
+las excepciones de `src/utils/errors.py`:
 
-Antes de que se manden a hacer de todo, arranquen con estos pasos pero solo para 1 tabla/entidad, luego hacen el resto una vez que no les haya fallado nada
+| Excepción | Respuesta |
+|---|---|
+| `BadRequestError` | 400 |
+| `NotFoundError` | 404 |
+| `ConflictError` | 409 |
+| (los schemas, solos) | 422 |
 
-1) Models: arranco a pasar la tabla del .sql que tenia antes a un Model dentro de `/src/db/models/`. Creo el archivo siguiendo los nombres dados, copio y pego lo de algun otro archivo para usarlo como base y edito los cambios necesarios para modelar mi tabla/entidad
+## 4. Lo que tienen que hacer
 
-2) DTO: lo mismo copio, pego y edito segun lo que necesite
+Busquen `PRÁCTICA 1`, `PRÁCTICA 2` y `PRÁCTICA 3` (y `TODO`) en `backend/src`: están en los
+**routers**, **services** y **repositories**. Mientras no estén hechos, responden **501**.
 
-3) Mappers: lo mismo copio, pego y edito (no solo codigo sino NOMBRES) lo que necesite. Requisitos: model y DTO
+---
 
-4) Repositories: lo mismo copio, pego y edito (no solo codigo sino NOMBRES) lo que necesite. Requisitos: model
+### Práctica 1 — Alta de conductor (HU1)
 
-5) Schema: lo mismo copio, pego y edito (no solo codigo sino NOMBRES) lo que necesite.
+> **Como** administrador, **quiero** registrar conductores, **para** que puedan tomar viajes.
 
-6) Service: lo mismo copio, pego y edito (no solo codigo sino NOMBRES) lo que necesite. Requisitos: DTO y Repositories
+`POST /api/conductores/` — pantalla **Conductores**
 
-7) Router: lo mismo copio, pego y edito (no solo codigo sino NOMBRES) lo que necesite. Requisitos: Model, DTOs, Schema, Service
+```json
+{ "nombre": "Sofía Paz", "licencia": "c-4455667" }
+```
 
-8) Vamos a `app.py` y añadimos el router a la API
+- [ ] Las validaciones de formato ya las hace `CreateConductoresSchema` (422).
+- [ ] La licencia se guarda **en mayúsculas, sin espacios ni guiones** (`c-4455667` → `C4455667`).
+- [ ] La licencia es **única**. Si ya existe (aunque la escriban distinto) → **409**.
+- [ ] El conductor arranca con `calificacion_promedio = 0` y `disponible = true`.
+- [ ] Responde **201** con el conductor creado.
 
-9) Sigo los pasos de los comandos que hay en `/backend/README.md` para levantar la API
+---
 
-10) Abrir `http://localhost:8000/docs` y probar la API
+### Práctica 2 — Solicitar viaje (HU5)
 
+> **Como** pasajero, **quiero** pedir un viaje indicando origen, destino y categoría, **para** ir a donde necesito.
 
+`POST /api/viajes/` — pantalla **Solicitar viaje**
 
-## Documentacion
+```json
+{ "pasajero_id": 1, "metodo_pago_id": 1, "categoria": "confort",
+  "origen": "Caballito", "destino": "Ezeiza", "distancia_km": 30 }
+```
 
-Secciones que debe tener: 
-- el README.md del proyecto, 
-- la documentacion de la API (Swagger)
-- la documentacion de la base de datos (pgAdmin)
+- [ ] Si el pasajero no existe → **404**.
+- [ ] Si el método de pago no existe → **404**. Si existe pero **no es de ese pasajero** → **400**.
+- [ ] El origen y el destino no pueden ser iguales (sin importar mayúsculas ni espacios) → **400**.
+- [ ] Un pasajero no puede pedir un viaje si ya tiene otro **pendiente, asignado o en curso** → **409**.
+- [ ] La tarifa se calcula con la tarifa de la categoría:
+      `precio_base + precio_por_km × km`, pero **los km que pasan de 20 cuestan la mitad**.
+      Ejemplo: confort (base 2.200, 550/km), 30 km → 2.200 + 20 × 550 + 10 × 275 = **15.950**.
+- [ ] El viaje se crea en estado `pendiente`, sin conductor.
+- [ ] Responde **201** con el viaje creado.
 
-1) Readme.md: debe contener pantallas/secciones del frontend y que se puede realizar en cada una, explicacion del diferencial y explicacion de algun algoritmo que hayan hecho (ejemplo recomendacion de peliculas, busqueda de productos, etc.) y como funciona. Con que realizaron el frontend. Que problemas tuvieron y como los resolvieron. Que aprendieron y que les gustaria aprender. Al final dejar quien hizo que y que se llevo de la materia.
+---
 
-2) Documentacion de la API: debe contener todos los endpoints, que hacen, que parametros reciben y que devuelven. Esto lo hace automaticamente FastAPI con Swagger (http://localhost:8000/docs)
+### Práctica 3 — Cancelar viaje con penalidad (HU12)
 
-3) Documentacion de la base de datos: debe contener todas las tablas, que columnas tienen, que relaciones tienen y que datos se pueden guardar en cada columna. Esto lo hace automaticamente pgAdmin (https://www.pgadmin.org/)
+> **Como** pasajero, **quiero** cancelar un viaje, **para** no tener que hacerlo si cambio de planes.
+
+`POST /api/viajes/{id}/cancelar` (sin body) — botón **Cancelar** en la pantalla **Viajes**
+
+- [ ] Si el viaje no existe → **404**.
+- [ ] Solo se cancelan viajes `pendiente` o `asignado`. Cualquier otro estado → **409**.
+- [ ] Si estaba `asignado`:
+  - se registra un **cargo de $500** con motivo `"Penalidad por cancelación tardía"` (tabla `cargos`);
+  - el conductor vuelve a quedar **disponible**.
+- [ ] Si estaba `pendiente`, no hay cargo.
+- [ ] El viaje pasa a `cancelado`. **Todo se guarda junto, en un solo commit**.
+- [ ] Responde **200** con el viaje actualizado (los cargos aparecen en `cargos`).
+
+---
+
+## 5. ¿Cómo sé si está bien?
+
+1. **Frontend:** usen las pantallas. Si algo falla, el mensaje del backend aparece arriba.
+2. **Swagger** (`/docs`): prueben cada criterio del checklist, uno por uno, incluidos los errores.
+3. **pgAdmin:** verifiquen con un `SELECT` que se guardó lo que tenía que guardarse
+   (por ejemplo, que al cancelar un viaje asignado aparezca la fila en `cargos`).
+4. **Autocorrección:** con el backend levantado, en otra terminal:
+
+   ```
+   python practica/corregir.py
+   ```
+
+   Prueba todos los criterios contra la API y les dice cuántos cumple cada práctica (y cuáles fallan).
+
+## Reglas de la arquitectura (las mismas de siempre)
+
+1. `routers` no tocan la BD.
+2. `services` no tocan `Request` / `Response`: lanzan excepciones.
+3. `repositories` no tienen lógica de negocio.
+4. `models` no salen del repository / service.
+5. `schemas` solo en routers.
+6. Al cliente siempre va un DTO, nunca un Model.
