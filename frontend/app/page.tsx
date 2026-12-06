@@ -48,7 +48,7 @@ export default function ViajesPage() {
     setOk(null);
     try {
       const v = await api.accionViaje(viaje.id, accion);
-      const cargos = v.cargos.reduce((suma, c) => suma + c.monto, 0);
+      const cargos = (v.cargos ?? []).reduce((suma, c) => suma + c.monto, 0);
       setOk(`Viaje #${v.id}: ahora está ${v.estado.replace("_", " ")}` + (cargos ? ` (cargos: ${formatoPesos(cargos)})` : "") + ".");
       await cargar();
     } catch (e) {
@@ -113,7 +113,7 @@ export default function ViajesPage() {
                   <span className={`estado estado-${v.estado}`}>{v.estado.replace("_", " ")}</span>
                 </td>
                 <td className="numero">
-                  {v.cargos.length ? formatoPesos(v.cargos.reduce((s, c) => s + c.monto, 0)) : "-"}
+                  {v.cargos?.length ? formatoPesos(v.cargos.reduce((s, c) => s + c.monto, 0)) : "-"}
                 </td>
                 <td>
                   <div className="botones">

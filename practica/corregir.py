@@ -160,6 +160,13 @@ def _():
     esperar(llamar("POST", "/api/conductores/", {"nombre": "Otro", "licencia": "b-1234567"}), 409)
 
 
+@caso(E1, "Validaciones del schema: nombre corto, licencia corta o faltante -> 422")
+def _():
+    esperar(llamar("POST", "/api/conductores/", {"nombre": "A", "licencia": f"Z{sufijo}"}), 422)
+    esperar(llamar("POST", "/api/conductores/", {"nombre": "Ana Gómez", "licencia": "Z12"}), 422)
+    esperar(llamar("POST", "/api/conductores/", {"nombre": "Ana Gómez"}), 422)
+
+
 # ---------------------------------------------------------------------------
 print("\n2) POST /api/viajes/")
 E2 = "2. Solicitar viaje"
@@ -248,6 +255,14 @@ def _():
     esperar(pedir_viaje(metodo_pago_id=999999), 404)
 
 
+@caso(E2, "Validaciones del schema: categoría inválida, distancia 0 o > 200 -> 422")
+def _():
+    esperar(pedir_viaje(categoria="lujo"), 422)
+    esperar(pedir_viaje(km=0), 422)
+    esperar(pedir_viaje(km=250), 422)
+    esperar(pedir_viaje(origen="A"), 422)
+
+
 liberar(1)
 
 # ---------------------------------------------------------------------------
@@ -299,6 +314,17 @@ def _():
     chequear(j.get("estado") == "cancelado", f"estado: {j.get('estado')}")
     cargos = j.get("cargos") or []
     chequear(len(cargos) == 1 and iguales(cargos[0].get("monto"), 500), f"cargos: {cargos}")
+
+
+@caso(E3, "El cargo trae id, monto y motivo, y queda guardado (GET /api/viajes/{id})")
+def _():
+    chequear("asignado" in estado, "no se pudo probar en el caso anterior")
+    j = esperar(llamar("GET", f"/api/viajes/{estado['asignado']['id']}"), 200)
+    cargos = j.get("cargos") or []
+    chequear(len(cargos) == 1, f"cargos guardados: {cargos}")
+    c = cargos[0]
+    chequear(isinstance(c.get("id"), int), f"el cargo no trae id: {c}")
+    chequear(c.get("motivo") == "Penalidad por cancelación tardía", f"motivo: {c.get('motivo')}")
 
 
 @caso(E3, "Al cancelar un asignado, el conductor vuelve a estar disponible")

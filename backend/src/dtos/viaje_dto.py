@@ -3,21 +3,16 @@ from datetime import datetime
 from pydantic import BaseModel
 
 
+# ----------------------------------------------------------------- PRÁCTICA 2
 class CreateViajeDTO(BaseModel):
-    pasajero_id: int
-    metodo_pago_id: int
-    categoria: str
-    origen: str
-    destino: str
-    distancia_km: float
+    # TODO: los datos que el router le pasa al service para crear un viaje
+    pass
 
 
+# ----------------------------------------------------------------- PRÁCTICA 3
 class CargoResponseDTO(BaseModel):
-    id: int
-    monto: float
-    motivo: str
-
-    model_config = {"from_attributes": True}
+    # TODO: lo que ve el cliente de cada cargo: id, monto y motivo
+    pass
 
 
 class ViajeResponseDTO(BaseModel):
@@ -37,4 +32,4 @@ class ViajeResponseDTO(BaseModel):
     fecha_fin: datetime | None
     estado: str
     tarifa_final: float
-    cargos: list[CargoResponseDTO]
+    # PRÁCTICA 3 — TODO: agregar "cargos": la lista de cargos del viaje (CargoResponseDTO)

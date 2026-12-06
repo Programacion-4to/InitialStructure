@@ -33,7 +33,7 @@ export type Viaje = {
   fecha_fin: string | null;
   estado: EstadoViaje;
   tarifa_final: number;
-  cargos: Cargo[];
+  cargos?: Cargo[];   // lo agregan en la Práctica 3
 };
 
 export type CrearPasajero = Pick<Pasajero, "nombre" | "email" | "telefono">;
